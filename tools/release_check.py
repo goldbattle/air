@@ -270,10 +270,8 @@ def link_mail() -> None:
     open_mail()
     if not sees("Not Gmail?", timeout=3, prefix=True):  # opens straight onto Add Account with no accounts yet
         tap_text("Add account", timeout=5)
-    for _ in range(3):  # a slow (low-RAM) device can drop the tap
-        tap_text("Not Gmail? Use another IMAP server")
-        if sees("imap.example.com", timeout=5):
-            break
+    s.scroll()  # the link can sit under the tab bar, where a tap hits the tab instead
+    tap_text("Not Gmail? Use another IMAP server")
     for hint, value in [("you@gmail.com", EMAIL), ("16 letters", PASSWORD), ("imap.example.com", "localhost")]:
         tap_text(hint)
         shell(f"input text '{value}'")
