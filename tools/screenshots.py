@@ -46,7 +46,7 @@ ADB = str(SDK / "platform-tools" / f"adb{EXE}")
 
 
 def adb(*args: str, check: bool = True) -> str:
-    r = subprocess.run([ADB, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run([ADB, *args], capture_output=True, timeout=300, text=True, encoding="utf-8", errors="replace")
     if check and r.returncode != 0:
         raise RuntimeError(f"adb {' '.join(args)}: {r.stderr.strip()}")
     return r.stdout
@@ -95,6 +95,15 @@ def nodes() -> list[tuple[str, int, int]]:
     for m in re.finditer(r'(?:text|content-desc)="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
         x1, y1, x2, y2 = map(int, m.groups()[1:])
         out.append((m.group(1), (x1 + x2) // 2, (y1 + y2) // 2))
+    # Another app's "isn't responding" dialog (System UI on a low-RAM emulator) covers the screen: wait it out.
+    # Air's own ANR dialog stays up, so the run fails on it.
+    anr = [t for t, _, _ in out if t.endswith(" responding")]
+    wait = [n for n in out if n[0] == "Wait"]
+    if anr and wait and not anr[0].startswith("Air "):
+        print(f"  ! dismissed '{anr[0]}'")
+        shell(f"input tap {wait[0][1]} {wait[0][2]}")
+        time.sleep(2)
+        return nodes()
     return out
 
 
