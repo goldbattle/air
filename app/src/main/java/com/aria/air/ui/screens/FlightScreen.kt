@@ -33,8 +33,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Duration
@@ -258,8 +260,10 @@ private fun PhaseBar(f: Flight, current: Phase, shown: Phase, onSelect: (Phase) 
     val reached = if (current == Phase.Done) Phase.Arrival else current
     phases.forEach { p ->
         val on = p == shown
+        val label = if (p == Phase.InFlight) "${f.from} → ${f.to}" else p.title
         Row(
-            Modifier.weight(if (p == Phase.InFlight) 1.1f else 1f).height(36.dp).clip(RoundedCornerShape(50))
+            // Width by label length, so the route takes room from "Arrival".
+            Modifier.weight(label.length + 3f).height(36.dp).clip(RoundedCornerShape(50))
                 .background(if (on) C.raised else Color.Transparent).clickable { onSelect(p) },
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -267,11 +271,13 @@ private fun PhaseBar(f: Flight, current: Phase, shown: Phase, onSelect: (Phase) 
                 Box(Modifier.size(7.dp).clip(CircleShape).background(if (current == Phase.InFlight) C.green else C.blue))
                 Spacer(Modifier.width(4.dp))
             }
-            Text(
-                if (p == Phase.InFlight) "${f.from} → ${f.to}" else p.title,
-                fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Clip,
-                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (p <= reached || on) C.label else C.secondary,
+            BasicText(
+                label, maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.5.sp),  // shrinks to fit at large font sizes
+                style = TextStyle(
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (p <= reached || on) C.label else C.secondary,
+                ),
             )
         }
     }
