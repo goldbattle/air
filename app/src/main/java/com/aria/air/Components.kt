@@ -64,7 +64,8 @@ class NextLiveReceiver : BroadcastReceiver() {
 
 /** Home screen widget: the next (or current) flight, in the style of the iOS system widgets. */
 class FlightWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE, LARGE))
+    // Exact: LocalSize is the real size. Responsive gave the breakpoint, and the map bitmap stretched to fit.
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // Radar layer (RainViewer.kt): fetched here when due, then drawn from memory.
