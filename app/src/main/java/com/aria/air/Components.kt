@@ -5,6 +5,7 @@ package com.aria.air
 import com.aria.air.api.*
 import com.aria.air.background.*
 import com.aria.air.data.*
+import com.aria.air.ui.map.weatherMap
 import com.aria.air.ui.widget.*
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -68,9 +69,9 @@ class FlightWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Radar layer (RainViewer.kt): fetched here when due, then drawn from memory.
-        if (Layers.radar) widgetFlights(stacked = true).forEach { f -> kotlinx.coroutines.withTimeoutOrNull(20_000) { RainViewer.get(f) } }
-        provideContent { WidgetContent(context) }
+        // The same rain picture as each flight's page (rain map, forecast or live radar), fetched here when due.
+        val wx = widgetFlights(stacked = true).associate { f -> f.id to kotlinx.coroutines.withTimeoutOrNull(20_000) { weatherMap(f) } }
+        provideContent { WidgetContent(context, wx) }
     }
 
     /** The widget's size breakpoints, and a way to redraw every placed copy. */

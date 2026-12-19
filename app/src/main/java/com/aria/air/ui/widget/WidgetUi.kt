@@ -179,7 +179,7 @@ private fun hueProvider(h: Pair<Int, Int>) = DayNight(Color(h.first), Color(h.se
  * part solid, the rest faded) in its color with the plane at its position, all fitted into the band between [top] and
  * [bottom] (fractions of the height). Glance can't draw, so this is a bitmap sized to the widget.
  */
-private fun routeBitmap(ctx: Context, fs: List<Flight>, wDp: Float, hDp: Float, top: Float, bottom: Float): android.graphics.Bitmap? {
+private fun routeBitmap(ctx: Context, fs: List<Flight>, wx: Map<String, RadarImage?>, wDp: Float, hDp: Float, top: Float, bottom: Float): android.graphics.Bitmap? {
     val density = ctx.resources.displayMetrics.density
     val night = isNight(ctx)
     // Once there's a recorded path (Track.kt), the line is that, then the plan from the plane on; split at the plane.
@@ -229,8 +229,11 @@ private fun routeBitmap(ctx: Context, fs: List<Flight>, wDp: Float, hDp: Float, 
         path.close()
     }
     c.drawPath(path, land)
-    // Radar layer (RainViewer.kt), so storms along either route show; one picture per area.
-    fs.mapNotNull { RainViewer.cached(it) }.distinct().forEach { drawRadar(c, it, ::x, ::y) }
+    // Rain, as on the flight page (weatherMap), so storms along either route show; one picture per area.
+    fs.mapNotNull { wx[it.id] }.distinct().forEach { r ->
+        if (r.box != NasaGibs.WORLD) drawRadar(c, r, ::x, ::y)
+        else for (shift in listOf(-360.0, 0.0, 360.0)) drawRadar(c, r, { x(it + shift) }, ::y) // world-wide: every copy
+    }
 
     val stroke = 3.2f * density
     val base = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -309,7 +312,7 @@ private fun routeBitmap(ctx: Context, fs: List<Flight>, wDp: Float, hDp: Float, 
  * Tapping a flight opens it.
  */
 @Composable
-internal fun WidgetContent(ctx: Context) {
+internal fun WidgetContent(ctx: Context, wx: Map<String, RadarImage?>) {
     val size = LocalSize.current
     val wide = size.width >= FlightWidget.WIDE.width
     val large = wide && size.height >= FlightWidget.LARGE.height
@@ -323,7 +326,7 @@ internal fun WidgetContent(ctx: Context) {
             large -> 0.24f to 0.60f
             else -> 0.30f to 0.56f
         }
-        if (fs.isNotEmpty()) routeBitmap(ctx, fs, size.width.value, size.height.value, top, bottom)?.let {
+        if (fs.isNotEmpty()) routeBitmap(ctx, fs, wx, size.width.value, size.height.value, top, bottom)?.let {
             Image(ImageProvider(it), null, GlanceModifier.fillMaxSize(), contentScale = androidx.glance.layout.ContentScale.FillBounds)
         }
         Box(GlanceModifier.fillMaxSize().padding(if (wide) 16.dp else 14.dp)) {

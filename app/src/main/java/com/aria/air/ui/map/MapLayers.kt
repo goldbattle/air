@@ -72,6 +72,13 @@ fun rememberWeatherMap(f: Flight, force: Int = 0): RadarImage? {
     return past?.takeIf { Layers.radar && NasaGibs.relevant(f, Instant.now(clock)) } ?: forecast ?: live
 }
 
+/** What [rememberWeatherMap] shows for [f], in the same order, fetched once: for the widget, which has no open page. */
+suspend fun weatherMap(f: Flight): RadarImage? {
+    if (Layers.radar && NasaGibs.relevant(f, Instant.now(clock))) NasaGibs.get(NasaGibs.keyFor(f))?.let { return it }
+    if (Layers.forecast) NoaaHrrr.get(f)?.let { return it }
+    return if (Layers.radar) RainViewer.get(f) else null
+}
+
 /** [r] drawn once per world copy, so a world-wide picture also covers routes past ±180°. */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWeatherMap(r: RadarImage, x: (Double) -> Float, y: (Double) -> Float, alpha: Float) {
     if (r.box != NasaGibs.WORLD) return drawRadar(r, x, y, alpha)
